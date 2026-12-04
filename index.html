@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M3BN MolStudio Web — Propiedades Periódicas y Orbitales de Schrödinger (s, p, d, f)</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script src="vendor/three.min.js"></script>
 </head>
 <body>
@@ -129,7 +129,10 @@
       <div class="right-col">
         <div class="card plot-card">
           <div class="card-head">
-            <span>Curvas Radiales Comparadas (SCF Kohn-Sham)</span>
+            <div class="mini-tabs">
+              <button class="mini-tab active" data-cmpplot="density">📊 Capas D(r) y Z_ef(r)</button>
+              <button class="mini-tab" data-cmpplot="wavefn">🌊 Función de Onda R(r) y P(r)=r²R²</button>
+            </div>
             <span id="cmp-plot-legend" class="legend-strip"></span>
           </div>
           <canvas id="cv-cmp-plots" class="plot-canvas"></canvas>
@@ -284,7 +287,7 @@
     </div>
   </div>
 
-  <script src="quantum_math.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="quantum_math.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

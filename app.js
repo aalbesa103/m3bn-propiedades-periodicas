@@ -16,6 +16,7 @@ const state = {
   cmpStyle: "crystal",
   cmpIso: 0.20,
   cmpCommonScale: true,
+  cmpPlotMode: "density",
   cmpRotX: 0.35,
   cmpRotY: -0.52,
   cmpZoom: 1.0,
@@ -387,6 +388,10 @@ function setupHiDPI(canvas) {
 }
 
 function drawComparisonPlots(spA, spB) {
+  if (state.cmpPlotMode === "wavefn") {
+    drawComparisonWavefnPlots(spA, spB);
+    return;
+  }
   const cv = document.getElementById("cv-cmp-plots");
   const { ctx, w, h } = setupHiDPI(cv);
   ctx.fillStyle = "#080c16";
@@ -454,6 +459,110 @@ function drawComparisonPlots(spA, spB) {
       if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
     }
     ctx.strokeStyle = c.col; ctx.lineWidth = 2.1; ctx.stroke();
+  }
+
+  ctx.fillStyle = "#94a3b8"; ctx.font = "10px Segoe UI, sans-serif"; ctx.textAlign = "center";
+  for (let k = 0; k <= 4; k++) {
+    const rv = (rLim * k) / 4;
+    ctx.fillText(`${rv.toFixed(1)} Å`, xOf(rv), h - 7);
+  }
+  ctx.textAlign = "left";
+}
+
+function drawComparisonWavefnPlots(spA, spB) {
+  const cv = document.getElementById("cv-cmp-plots");
+  const { ctx, w, h } = setupHiDPI(cv);
+  ctx.fillStyle = "#080c16";
+  ctx.fillRect(0, 0, w, h);
+
+  const orbA = resolveOrbitalNL(spA, state.cmpA.orb);
+  const orbB = resolveOrbitalNL(spB, state.cmpB.orb);
+  const subA = getSubshell(spA, orbA.n, orbA.l);
+  const subB = getSubshell(spB, orbB.n, orbB.l);
+
+  const rLim = Math.max(
+    computeExtentAng(spA, orbA.n, orbA.l),
+    computeExtentAng(spB, orbB.n, orbB.l),
+    spA.r95 * 1.25, spB.r95 * 1.25, 2.2
+  );
+  const padL = 38, padR = 14;
+  const mid = h * 0.50;
+  const xOf = r => padL + (r / rLim) * (w - padL - padR);
+
+  const nPts = 120;
+  const rs = [];
+  for (let i = 0; i < nPts; i++) rs.push(0.01 + (rLim - 0.01) * (i / (nPts - 1)));
+
+  const items = [
+    { sp: spA, orb: orbA, sub: subA, col: "#38bdf8", lbl: formatIonLabel(spA) },
+    { sp: spB, orb: orbB, sub: subB, col: "#f472b6", lbl: formatIonLabel(spB) },
+  ];
+
+  // --- Panel superior: Función de onda radial R_{n,l}(r) (con signo y nodos radiales) ---
+  const y0 = 10, y1 = mid - 10, yZero = 0.5 * (y0 + y1);
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+  ctx.strokeRect(padL, y0, w - padL - padR, y1 - y0);
+  ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#475569";
+  ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(w - padR, yZero); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI, sans-serif";
+  ctx.fillText(
+    `Función de onda radial R(r): ${items[0].lbl} ${orbA.n}${L_SYMBOLS[orbA.l]} (${orbA.n - orbA.l - 1}R) vs ${items[1].lbl} ${orbB.n}${L_SYMBOLS[orbB.l]} (${orbB.n - orbB.l - 1}R)`,
+    padL + 6, y0 + 13
+  );
+
+  for (const it of items) {
+    const rVis = rs.map(rv => evalRadial(it.sp, it.orb.n, it.orb.l, rv) * Math.pow(Math.max(rv, 0.05), 0.65));
+    const maxV = Math.max(...rVis.map(Math.abs), 1e-9);
+    ctx.beginPath();
+    for (let i = 0; i < nPts; i++) {
+      const sx = xOf(rs[i]), sy = yZero - (rVis[i] / maxV) * (0.38 * (y1 - y0));
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = it.col; ctx.lineWidth = 2.0; ctx.stroke();
+
+    // Puntos en los nodos radiales R(r) = 0
+    if (it.sub && it.sub.nodes) {
+      for (const rn of it.sub.nodes) {
+        if (rn <= rLim) {
+          ctx.fillStyle = it.col;
+          ctx.beginPath(); ctx.arc(xOf(rn), yZero, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  // --- Panel inferior: Densidad radial P(r) = r² |R_{n,l}(r)|² ---
+  const y2 = mid + 6, y3 = h - 22;
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+  ctx.strokeRect(padL, y2, w - padL - padR, y3 - y2);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 11px Segoe UI, sans-serif";
+  ctx.fillText("Probabilidad radial del orbital P(r) = r²|R(r)|²  (línea punteada: ⟨r⟩)", padL + 6, y2 + 13);
+
+  const pCurves = items.map(it => {
+    const arr = rs.map(rv => {
+      const rr = rv / BOHR_TO_ANG;
+      const R = evalRadial(it.sp, it.orb.n, it.orb.l, rv);
+      return rr * rr * R * R;
+    });
+    return { it, arr };
+  });
+  let maxP = 1e-9;
+  for (const c of pCurves) for (const v of c.arr) if (v > maxP) maxP = v;
+
+  for (const { it, arr } of pCurves) {
+    ctx.beginPath();
+    for (let i = 0; i < nPts; i++) {
+      const sx = xOf(rs[i]), sy = y3 - (arr[i] / maxP) * (y3 - y2 - 22);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = it.col; ctx.lineWidth = 2.1; ctx.stroke();
+
+    if (it.sub && it.sub.rmean <= rLim) {
+      const xm = xOf(it.sub.rmean);
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = it.col; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(xm, y2 + 18); ctx.lineTo(xm, y3); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   ctx.fillStyle = "#94a3b8"; ctx.font = "10px Segoe UI, sans-serif"; ctx.textAlign = "center";
@@ -874,6 +983,16 @@ async function init() {
         stageSgl.resize();
         refreshSingleView();
       }
+    };
+  });
+
+  // Sub-pestañas del gráfico radial del comparador: D(r)/Z_ef(r) vs Función de Onda R(r)/P(r)
+  document.querySelectorAll(".mini-tab").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".mini-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.cmpPlotMode = btn.dataset.cmpplot;
+      drawComparisonPlots(getSpecies(state.cmpA.Z, state.cmpA.q), getSpecies(state.cmpB.Z, state.cmpB.q));
     };
   });
 

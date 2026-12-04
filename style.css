@@ -183,6 +183,12 @@ select, input[type="range"] {
 .plot-canvas.tall { height: 470px; }
 .plot-canvas.slice-cv { height: 430px; }
 .legend-strip { display: flex; gap: 12px; font-size: 0.78rem; }
+.mini-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini-tab {
+  background: #17223a; color: var(--muted); border: 1px solid #263659;
+  padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+}
+.mini-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
 
 .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .cmp-table th, .cmp-table td {
