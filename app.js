@@ -208,7 +208,7 @@ class OrbitalStage {
         const g = new THREE.BufferGeometry().setFromPoints(pts);
         const line = new THREE.Line(
           g,
-          new THREE.LineDashedMaterial({ color: col, dashSize: dash, gapSize: dash * 0.65, transparent: true, opacity: 0.85 })
+          new THREE.LineDashedMaterial({ color: col, dashSize: dash, gapSize: dash * 0.55, transparent: true, opacity: 0.96 })
         );
         line.computeLineDistances();
         this.ringsGroup.add(line);
@@ -317,8 +317,8 @@ function refreshComparator(rebuildMeshes = true) {
   document.getElementById("hud-b-bot").textContent = `r(ρ=0.001) = ${spB.r95.toFixed(2)} Å   ⟨r⟩val = ${spB.rval.toFixed(2)} Å`;
 
   if (rebuildMeshes) {
-    lastCmpMaxRA = stageCmpA.setOrbitalContent(spA, orbA.n, orbA.l, 0, state.cmpStyle, state.cmpIso, false, 0x38bdf8);
-    lastCmpMaxRB = stageCmpB.setOrbitalContent(spB, orbB.n, orbB.l, 0, state.cmpStyle, state.cmpIso, false, 0xf472b6);
+    lastCmpMaxRA = stageCmpA.setOrbitalContent(spA, orbA.n, orbA.l, 0, state.cmpStyle, state.cmpIso, false, 0x22c55e);
+    lastCmpMaxRB = stageCmpB.setOrbitalContent(spB, orbB.n, orbB.l, 0, state.cmpStyle, state.cmpIso, false, 0x22c55e);
   }
   updateComparatorCameras();
 
