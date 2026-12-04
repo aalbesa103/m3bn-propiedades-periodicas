@@ -13,6 +13,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; overflow-x: hidden; }
 body {
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--bg);
@@ -109,28 +110,28 @@ select, input[type="range"] {
 
 .compare-grid {
   display: grid;
-  grid-template-columns: minmax(420px, 1.05fr) minmax(420px, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 10px;
   flex: 1;
 }
 .single-grid {
   display: grid;
-  grid-template-columns: 310px minmax(380px, 1.15fr) minmax(350px, 0.95fr);
+  grid-template-columns: 300px minmax(0, 1.15fr) minmax(0, 0.95fr);
   gap: 10px;
   flex: 1;
 }
-@media (max-width: 1120px) {
-  .compare-grid, .single-grid { grid-template-columns: 1fr; }
+@media (max-width: 1080px) {
+  .compare-grid, .single-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .card {
   background: var(--card); border: 1px solid var(--border);
   border-radius: 10px; padding: 8px 10px;
-  display: flex; flex-direction: column; min-height: 0;
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
 }
 .card-head {
   display: flex; justify-content: space-between; align-items: center;
-  gap: 8px; margin-bottom: 6px; font-size: 0.84rem; font-weight: 700;
+  flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-size: 0.84rem; font-weight: 700;
 }
 .gold-title { color: #fde68a; }
 .pill-badge {
@@ -141,19 +142,27 @@ select, input[type="range"] {
 .txt-b { color: var(--pink); }
 
 .dual-3d-wrap {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  flex: 1; min-height: 440px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
+  flex: 1; min-height: 430px;
 }
 .box-3d {
   position: relative; background: #070b14;
   border-radius: 8px; overflow: hidden;
-  display: flex; flex-direction: column; min-height: 420px;
+  display: flex; flex-direction: column; min-height: 410px; min-width: 0;
 }
 .box-a { border: 1px solid rgba(56, 189, 248, 0.55); }
 .box-b { border: 1px solid rgba(244, 114, 182, 0.55); }
-.gl-mount { flex: 1; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gl-mount {
+  position: relative; flex: 1; width: 100%; height: 100%;
+  overflow: hidden; cursor: grab; touch-action: none;
+}
+.gl-mount canvas {
+  position: absolute; inset: 0;
+  width: 100% !important; height: 100% !important; display: block;
+}
 .gl-mount:active { cursor: grabbing; }
-.single-gl { min-height: 460px; background: #070b14; border-radius: 8px; border: 1px solid #1e2d4a; }
+.single-gl { min-height: 440px; background: #070b14; border-radius: 8px; border: 1px solid #1e2d4a; }
+.table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 .hud-top {
   position: absolute; top: 8px; left: 10px; right: 10px;
@@ -261,3 +270,28 @@ select, input[type="range"] {
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Diseño responsivo optimizado para Android / móviles y pantallas angostas */
+@media (max-width: 720px) {
+  .app-header { padding: 8px 10px; gap: 6px; }
+  .app-header h1 { font-size: 0.96rem; }
+  .subtitle { font-size: 0.72rem; }
+  .author-tag { font-size: 0.72rem; }
+  .main-tabs { padding: 6px 8px 0; flex-wrap: wrap; gap: 4px; }
+  .tab-btn { padding: 7px 8px; font-size: 0.76rem; flex: 1 1 155px; text-align: center; }
+  .tab-panel { padding: 8px 8px 14px; }
+  .control-bar { padding: 8px; gap: 6px; }
+  .ctrl-row { gap: 6px; }
+  .ctrl-group { width: 100%; gap: 5px; }
+  select { max-width: 100%; min-width: 0; flex: 1 1 110px; font-size: 0.8rem; }
+  .sel-elem, .sel-preset, .sel-orb, .sel-med, .sel-sm, .sel-xs { min-width: 0; }
+  .dual-3d-wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 8px; }
+  .box-3d { height: 280px; min-height: 280px; }
+  .single-gl { height: 300px; min-height: 300px; }
+  .plot-canvas { height: 210px; }
+  .plot-canvas.tall { height: 360px; }
+  .plot-canvas.slice-cv { height: 310px; }
+  .cmp-table { min-width: 470px; font-size: 0.76rem; }
+  .insights-list { max-height: none; font-size: 0.8rem; }
+  .pt-grid { min-width: 680px; }
+}

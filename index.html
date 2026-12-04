@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M3BN MolStudio Web — Propiedades Periódicas y Orbitales de Schrödinger (s, p, d, f)</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="vendor/three.min.js"></script>
 </head>
 <body>
   <header class="app-header">
@@ -136,17 +136,19 @@
         </div>
 
         <div class="card table-card">
-          <table class="cmp-table">
-            <thead>
-              <tr>
-                <th>Propiedad Cuántica / Periódica</th>
-                <th id="th-a" class="num txt-a">Átomo A</th>
-                <th id="th-b" class="num txt-b">Átomo B</th>
-                <th>Comparación / Ref. Experimental</th>
-              </tr>
-            </thead>
-            <tbody id="cmp-tbody"></tbody>
-          </table>
+          <div class="table-scroll">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th>Propiedad Cuántica / Periódica</th>
+                  <th id="th-a" class="num txt-a">Átomo A</th>
+                  <th id="th-b" class="num txt-b">Átomo B</th>
+                  <th>Comparación / Ref. Experimental</th>
+                </tr>
+              </thead>
+              <tbody id="cmp-tbody"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card explain-card">

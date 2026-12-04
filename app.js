@@ -36,20 +36,27 @@ let ptTarget = "A";
 // MOTOR WEBGL THREE.JS PARA ORBITALES 3D HERMÉTICOS
 // ============================================================================
 class OrbitalStage {
-  constructor(mountEl, onDrag, onWheel) {
+  constructor(mountEl, onDrag, onWheel, onResize = null) {
     this.mountEl = mountEl;
+    this.onResize = onResize;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
     this.camera.position.set(0, 0, 12);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setClearColor(0x070b14, 1);
+    const dom = this.renderer.domElement;
+    dom.style.position = "absolute";
+    dom.style.inset = "0";
+    dom.style.width = "100%";
+    dom.style.height = "100%";
+    dom.style.display = "block";
     mountEl.innerHTML = "";
-    mountEl.appendChild(this.renderer.domElement);
+    mountEl.appendChild(dom);
 
     // Iluminación estudio (Phong/Standard con brillo cristalino)
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.62));
     const dir1 = new THREE.DirectionalLight(0xffffff, 0.95);
     dir1.position.set(-4, 6, 8);
     this.scene.add(dir1);
@@ -63,37 +70,62 @@ class OrbitalStage {
     this.ringsGroup = new THREE.Group();
     this.scene.add(this.ringsGroup);
 
-    // Interacción mouse / touch
-    let dragging = false, lx = 0, ly = 0;
-    const dom = this.renderer.domElement;
+    // Interacción mouse + touch (1 dedo rotar, 2 dedos pellizco para zoom en Android)
+    const activePtrs = new Map();
+    let prevPinchDist = 0;
+
     dom.addEventListener("pointerdown", e => {
-      dragging = true; lx = e.clientX; ly = e.clientY;
-      dom.setPointerCapture(e.pointerId);
+      activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+      if (activePtrs.size === 2) {
+        const [p1, p2] = [...activePtrs.values()];
+        prevPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      }
     });
     dom.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      const dx = e.clientX - lx, dy = e.clientY - ly;
-      lx = e.clientX; ly = e.clientY;
-      onDrag(dx, dy);
+      if (!activePtrs.has(e.pointerId)) return;
+      const prev = activePtrs.get(e.pointerId);
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePtrs.size === 1) {
+        onDrag(dx, dy);
+      } else if (activePtrs.size === 2) {
+        const [p1, p2] = [...activePtrs.values()];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        if (prevPinchDist > 5) {
+          onWheel((prevPinchDist - dist) * 4);
+        }
+        prevPinchDist = dist;
+      }
     });
-    dom.addEventListener("pointerup", () => { dragging = false; });
-    dom.addEventListener("pointercancel", () => { dragging = false; });
+    const endPtr = e => {
+      activePtrs.delete(e.pointerId);
+      if (activePtrs.size < 2) prevPinchDist = 0;
+    };
+    dom.addEventListener("pointerup", endPtr);
+    dom.addEventListener("pointercancel", endPtr);
     dom.addEventListener("wheel", e => {
       e.preventDefault();
       onWheel(e.deltaY);
     }, { passive: false });
+
+    dom.addEventListener("webglcontextlost", e => { e.preventDefault(); }, false);
+    dom.addEventListener("webglcontextrestored", () => { this.resize(); }, false);
 
     new ResizeObserver(() => this.resize()).observe(mountEl);
     this.resize();
   }
 
   resize() {
-    const w = Math.max(120, this.mountEl.clientWidth);
-    const h = Math.max(120, this.mountEl.clientHeight);
+    const w = this.mountEl.clientWidth;
+    const h = this.mountEl.clientHeight;
+    if (w < 10 || h < 10) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
-    this.render();
+    if (this.onResize) this.onResize();
+    else this.render();
   }
 
   clearGroup(grp) {
@@ -192,7 +224,7 @@ class OrbitalStage {
     this.root.rotation.set(rotX, rotY, 0);
     const fovRad = (this.camera.fov * Math.PI) / 180;
     const minAspect = Math.min(1.0, this.camera.aspect);
-    const dist = (fitRadius * 1.24) / (Math.tan(fovRad / 2) * minAspect) / Math.max(0.45, Math.min(2.6, zoom));
+    const dist = (fitRadius * 1.38) / (Math.tan(fovRad / 2) * minAspect) / Math.max(0.45, Math.min(2.6, zoom));
     this.camera.position.set(0, 0, Math.max(2.0, dist));
     this.camera.lookAt(0, 0, 0);
     this.render();
@@ -797,9 +829,13 @@ async function init() {
     state.cmpZoom = Math.max(0.55, Math.min(2.3, state.cmpZoom * (dy < 0 ? 1.1 : 1 / 1.1)));
     updateComparatorCameras();
   };
-  stageCmpA = new OrbitalStage(document.getElementById("gl-cmp-a"), onCmpDrag, onCmpWheel);
-  stageCmpB = new OrbitalStage(document.getElementById("gl-cmp-b"), onCmpDrag, onCmpWheel);
+  const onCmpResize = () => { if (stageCmpA && stageCmpB && DB) updateComparatorCameras(); };
+  stageCmpA = new OrbitalStage(document.getElementById("gl-cmp-a"), onCmpDrag, onCmpWheel, onCmpResize);
+  stageCmpB = new OrbitalStage(document.getElementById("gl-cmp-b"), onCmpDrag, onCmpWheel, onCmpResize);
 
+  const onSglResize = () => {
+    if (stageSgl && DB) stageSgl.setCameraForRadius(lastSglMaxR, state.sglRotX, state.sglRotY, state.sglZoom);
+  };
   stageSgl = new OrbitalStage(
     document.getElementById("gl-single"),
     (dx, dy) => {
@@ -810,8 +846,18 @@ async function init() {
     dy => {
       state.sglZoom = Math.max(0.55, Math.min(2.5, state.sglZoom * (dy < 0 ? 1.1 : 1 / 1.1)));
       stageSgl.setCameraForRadius(lastSglMaxR, state.sglRotX, state.sglRotY, state.sglZoom);
-    }
+    },
+    onSglResize
   );
+
+  window.addEventListener("orientationchange", () => setTimeout(() => {
+    stageCmpA.resize(); stageCmpB.resize(); stageSgl.resize();
+    if (document.getElementById("tab-compare").classList.contains("active")) {
+      drawComparisonPlots(getSpecies(state.cmpA.Z, state.cmpA.q), getSpecies(state.cmpB.Z, state.cmpB.q));
+    } else {
+      refreshSingleView();
+    }
+  }, 150));
 
   // Pestañas principales
   document.querySelectorAll(".tab-btn").forEach(btn => {
