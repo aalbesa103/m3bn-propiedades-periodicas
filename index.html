@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M3BN MolStudio Web — Propiedades Periódicas y Orbitales de Schrödinger (s, p, d, f)</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">⚛️</div>
+      <div>
+        <h1>M3BN MolStudio Web <span class="ver">v1.0</span></h1>
+        <p class="subtitle">Propiedades Periódicas y Orbitales de la Ecuación de Schrödinger (s, p, d, f) · SCF Radial Kohn-Sham (Z = 1..103)</p>
+      </div>
+    </div>
+    <div class="header-links">
+      <span class="author-tag">Dr. Alberto G. Albesa · Grupo M3BN · INIFTA (UNLP · CONICET)</span>
+      <a class="ext-link" href="https://m3bn.github.io/" target="_blank" rel="noopener">m3bn.github.io ↗</a>
+    </div>
+  </header>
+
+  <nav class="main-tabs">
+    <button class="tab-btn active" data-tab="compare">⚖️ Comparador Periódico: Átomo A vs Átomo B</button>
+    <button class="tab-btn" data-tab="single">⚛️ Explorador de Orbitales (s, p, d, f)</button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA 1: COMPARADOR PERIÓDICO ÁTOMO A vs ÁTOMO B                     -->
+  <!-- ====================================================================== -->
+  <main id="tab-compare" class="tab-panel active">
+    <section class="control-bar">
+      <div class="ctrl-row">
+        <div class="ctrl-group group-a">
+          <label class="lbl-a">Átomo A</label>
+          <select id="cmp-elem-a" class="sel-elem"></select>
+          <button id="cmp-pt-a" class="btn-icon btn-a" title="Abrir Tabla Periódica para Átomo A">🗂️</button>
+          <label class="lbl-sm">Carga</label>
+          <select id="cmp-q-a" class="sel-sm"></select>
+          <label class="lbl-sm">Orbital</label>
+          <select id="cmp-orb-a" class="sel-orb"></select>
+        </div>
+
+        <button id="cmp-swap" class="btn-swap" title="Intercambiar Átomo A y Átomo B">⇄</button>
+
+        <div class="ctrl-group group-b">
+          <label class="lbl-b">Átomo B</label>
+          <select id="cmp-elem-b" class="sel-elem"></select>
+          <button id="cmp-pt-b" class="btn-icon btn-b" title="Abrir Tabla Periódica para Átomo B">🗂️</button>
+          <label class="lbl-sm">Carga</label>
+          <select id="cmp-q-b" class="sel-sm"></select>
+          <label class="lbl-sm">Orbital</label>
+          <select id="cmp-orb-b" class="sel-orb"></select>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <label class="lbl-b">Caso clásico:</label>
+          <select id="cmp-preset" class="sel-preset">
+            <option value="3:0|9:0">Li → F (Tendencia en un Período)</option>
+            <option value="3:0|19:0">Li ↓ K (Tendencia en un Grupo)</option>
+            <option value="11:0|11:1">Na vs Na⁺ (Formación de Catión)</option>
+            <option value="17:0|17:-1">Cl vs Cl⁻ (Formación de Anión)</option>
+            <option value="10:0|11:1">Ne vs Na⁺ (Isoelectrónicos 10 e⁻)</option>
+            <option value="8:-2|12:2">O²⁻ vs Mg²⁺ (Isoelectrónicos 10 e⁻)</option>
+            <option value="40:0|72:0">Zr vs Hf (Contracción Lantánida 4f)</option>
+            <option value="6:0|14:0">C vs Si (Grupo 14: 2p vs 3p)</option>
+            <option value="26:0|26:2">Fe vs Fe²⁺ (Ion de Transición 3d)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label class="lbl-a">Vista 3D:</label>
+          <select id="cmp-style" class="sel-med">
+            <option value="crystal">💎 Cristal 3D</option>
+            <option value="cutaway">🔪 Corte Nodal</option>
+            <option value="cloud">✨ Nube |ψ|²</option>
+            <option value="wire">🕸️ Malla 3D</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label class="lbl-sm">Isovalor:</label>
+          <input id="cmp-iso" type="range" min="0.06" max="0.55" step="0.02" value="0.20" />
+          <span id="cmp-iso-val" class="mono-val">0.20</span>
+        </div>
+
+        <label class="chk-label">
+          <input id="cmp-common-scale" type="checkbox" checked />
+          📏 Misma escala espacial (Å)
+        </label>
+      </div>
+    </section>
+
+    <section class="compare-grid">
+      <!-- Izquierda: Comparación 3D WebGL lado a lado -->
+      <div class="card viewport-card">
+        <div class="card-head">
+          <span id="cmp-rel-title" class="gold-title">Tendencia en un Mismo Período</span>
+          <span id="cmp-scale-badge" class="pill-badge">Misma escala espacial (Å)</span>
+        </div>
+        <div class="dual-3d-wrap">
+          <div class="box-3d box-a">
+            <div class="hud-top">
+              <strong id="hud-a-name" class="txt-a">Li</strong>
+              <span id="hud-a-orb" class="hud-sub">HOMO 2s</span>
+            </div>
+            <div id="gl-cmp-a" class="gl-mount"></div>
+            <div id="hud-a-bot" class="hud-bot"></div>
+          </div>
+          <div class="box-3d box-b">
+            <div class="hud-top">
+              <strong id="hud-b-name" class="txt-b">F</strong>
+              <span id="hud-b-orb" class="hud-sub">HOMO 2p</span>
+            </div>
+            <div id="gl-cmp-b" class="gl-mount"></div>
+            <div id="hud-b-bot" class="hud-bot"></div>
+          </div>
+        </div>
+        <div class="viewport-foot">
+          <span>Fase ψ &gt; 0: <b class="txt-a">Cian</b> · Fase ψ &lt; 0: <b class="txt-b">Coral</b> · Aro color: contorno ρ = 0.001 e/Bohr³ · Aro dorado: ⟨r⟩ valencia · Arrastrá para rotar / Rueda para zoom</span>
+        </div>
+      </div>
+
+      <!-- Derecha: Gráficos Radiales + Tabla Comparativa + Explicación Causal -->
+      <div class="right-col">
+        <div class="card plot-card">
+          <div class="card-head">
+            <span>Curvas Radiales Comparadas (SCF Kohn-Sham)</span>
+            <span id="cmp-plot-legend" class="legend-strip"></span>
+          </div>
+          <canvas id="cv-cmp-plots" class="plot-canvas"></canvas>
+        </div>
+
+        <div class="card table-card">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>Propiedad Cuántica / Periódica</th>
+                <th id="th-a" class="num txt-a">Átomo A</th>
+                <th id="th-b" class="num txt-b">Átomo B</th>
+                <th>Comparación / Ref. Experimental</th>
+              </tr>
+            </thead>
+            <tbody id="cmp-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card explain-card">
+          <div class="card-head">
+            <span class="txt-b">¿Por qué la distribución electrónica produce estas propiedades periódicas?</span>
+          </div>
+          <div id="cmp-cfgs" class="cfg-strip"></div>
+          <ul id="cmp-insights" class="insights-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- PESTAÑA 2: EXPLORADOR DE ÁTOMO INDIVIDUAL Y ORBITALES (s, p, d, f)     -->
+  <!-- ====================================================================== -->
+  <main id="tab-single" class="tab-panel">
+    <section class="control-bar">
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <label class="lbl-a">Átomo:</label>
+          <select id="sgl-elem" class="sel-elem"></select>
+          <button id="sgl-pt" class="btn-icon btn-a">🗂️ Tabla Periódica</button>
+          <label class="lbl-sm">Carga</label>
+          <select id="sgl-q" class="sel-sm"></select>
+        </div>
+        <div class="ctrl-group">
+          <label class="lbl-sm">n =</label>
+          <select id="sgl-n" class="sel-xs"></select>
+          <label class="lbl-sm">l =</label>
+          <select id="sgl-l" class="sel-sm"></select>
+          <label class="lbl-sm">Orbital (m<sub>l</sub>):</label>
+          <select id="sgl-m" class="sel-med"></select>
+        </div>
+        <div class="ctrl-group quick-presets">
+          <button class="btn-chip" data-sgl="1:0|4|3|-2">H • 4f</button>
+          <button class="btn-chip" data-sgl="1:0|3|0|0">H • 3s</button>
+          <button class="btn-chip" data-sgl="6:0|2|1|0">C • 2p</button>
+          <button class="btn-chip" data-sgl="26:0|3|2|0">Fe • 3d</button>
+          <button class="btn-chip" data-sgl="60:0|4|3|0">Nd • 4f</button>
+          <button class="btn-chip" data-sgl="92:0|5|3|-2">U • 5f</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <label class="lbl-a">Vista 3D:</label>
+          <select id="sgl-style" class="sel-med">
+            <option value="crystal">💎 Cristal 3D</option>
+            <option value="cutaway">🔪 Corte Nodal (interior)</option>
+            <option value="cloud">✨ Nube de Born |ψ|²</option>
+            <option value="wire">🕸️ Malla 3D</option>
+          </select>
+          <label class="lbl-sm">Isovalor:</label>
+          <input id="sgl-iso" type="range" min="0.06" max="0.55" step="0.02" value="0.20" />
+          <span id="sgl-iso-val" class="mono-val">0.20</span>
+        </div>
+        <div id="sgl-m-chips" class="m-chips"></div>
+      </div>
+    </section>
+
+    <section class="single-grid">
+      <div class="card info-card">
+        <h3 id="sgl-atom-hdr" class="txt-a"></h3>
+        <div id="sgl-cfg" class="mono-green"></div>
+        <div id="sgl-orb-meta" class="orb-meta"></div>
+        <div class="sub-table-wrap">
+          <table class="cmp-table compact">
+            <thead>
+              <tr><th>Subcapa</th><th>Ocup.</th><th class="num">ε (eV)</th><th class="num">⟨r⟩ (Å)</th><th>Nodos</th></tr>
+            </thead>
+            <tbody id="sgl-subs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card viewport-card">
+        <div class="card-head">
+          <span id="sgl-3d-title" class="gold-title"></span>
+          <span id="sgl-nodal-desc" class="pill-badge"></span>
+        </div>
+        <div id="gl-single" class="gl-mount single-gl"></div>
+        <div class="viewport-foot">
+          <span>Arrastrá para rotar 3D · Rueda del mouse para zoom · Cian: ψ &gt; 0 · Coral: ψ &lt; 0</span>
+        </div>
+      </div>
+
+      <div class="card plots-sgl-card">
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-subtab="radial">📈 R(r) &amp; P(r)</button>
+          <button class="sub-tab" data-subtab="energy">⚡ Niveles ε(n,l)</button>
+          <button class="sub-tab" data-subtab="slice">🎯 Mapa Nodal 2D</button>
+        </div>
+        <div id="subtab-radial" class="sub-panel active">
+          <canvas id="cv-sgl-radial" class="plot-canvas tall"></canvas>
+        </div>
+        <div id="subtab-energy" class="sub-panel">
+          <canvas id="cv-sgl-energy" class="plot-canvas tall"></canvas>
+        </div>
+        <div id="subtab-slice" class="sub-panel">
+          <div class="plane-bar">
+            <span>Plano de corte:</span>
+            <label><input type="radio" name="sgl-plane" value="XZ" checked /> XZ</label>
+            <label><input type="radio" name="sgl-plane" value="XY" /> XY</label>
+            <label><input type="radio" name="sgl-plane" value="YZ" /> YZ</label>
+          </div>
+          <canvas id="cv-sgl-slice" class="plot-canvas slice-cv"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL TABLA PERIÓDICA INTERACTIVA -->
+  <div id="pt-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="pt-modal-title">🗂️ Tabla Periódica Cuántica — Bloques s, p, d, f (Z = 1..103)</span>
+        <div class="pt-legend">
+          <span class="blk-tag blk-s">Bloque s</span>
+          <span class="blk-tag blk-p">Bloque p</span>
+          <span class="blk-tag blk-d">Bloque d</span>
+          <span class="blk-tag blk-f">Bloque f</span>
+          <button id="pt-close" class="btn-close">✕</button>
+        </div>
+      </div>
+      <div id="pt-grid" class="pt-grid"></div>
+    </div>
+  </div>
+
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <p>Cargando base cuántica SCF (103 elementos + 32 iones)…</p>
+    </div>
+  </div>
+
+  <script src="quantum_math.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
