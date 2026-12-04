@@ -145,7 +145,12 @@ function extractOrbitalMeshes(sp, n, l, m, isoFraction = 0.20, gridRes = 30, cut
 
   const N = gridRes;
   const psi = new Float32Array(N * N * N);
+  const subInfo = getSubshell(sp, n, l);
+  const outerNodeR = (l === 0 && subInfo && subInfo.nodes && subInfo.nodes.length > 0)
+    ? subInfo.nodes[subInfo.nodes.length - 1]
+    : 0.0;
   let maxAbs = 0.0;
+  let maxAbsOuter = 0.0;
   let idx = 0;
   for (let ix = 0; ix < N; ix++) {
     const x = ax[ix];
@@ -157,14 +162,16 @@ function extractOrbitalMeshes(sp, n, l, m, isoFraction = 0.20, gridRes = 30, cut
         let v = evalRadial(sp, n, l, r) * evalRealYlm(l, m, x, y, z, r);
         const av = Math.abs(v);
         if (av > maxAbs) maxAbs = av;
+        if (r >= outerNodeR && av > maxAbsOuter) maxAbsOuter = av;
         if (cutaway && x > 0 && z > 0) v = 0.0;
         psi[idx++] = v;
       }
     }
   }
-  if (maxAbs < 1e-12) return { meshes: [], extent: ext, maxMeshR: ext * 0.6 };
+  const refMax = (outerNodeR > 0.0 && maxAbsOuter > 1e-12) ? maxAbsOuter : maxAbs;
+  if (refMax < 1e-12) return { meshes: [], extent: ext, maxMeshR: ext * 0.6 };
 
-  const iso = Math.max(0.02, Math.min(0.85, isoFraction)) * maxAbs;
+  const iso = Math.max(0.02, Math.min(0.85, isoFraction)) * refMax;
   const meshes = [];
   let maxMeshR = 0.0;
   const gStrideX = N * N, gStrideY = N;
